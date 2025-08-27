@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>School Bathroom Pass System</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qr-scanner/1.4.2/qr-scanner.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+
+        .location-badge {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255,255,255,0.2);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+        }
+
+        .main-content {
+            padding: 30px;
+        }
+
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+            overflow-x: auto;
+        }
+
+        .tab {
+            padding: 15px 30px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            white-space: nowrap;
+            min-width: 120px;
+        }
+
+        .tab.active {
+            border-bottom-color: #4CAF50;
+            color: #4CAF50;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .scanner-section {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        #video {
+            width: 100%;
+            max-width: 400px;
+            height: 300px;
+            border: 3px solid #4CAF50;
+            border-radius: 10px;
+            object-fit: cover;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            margin: 0 10px 10px 0;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+        }
+
+        .btn:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4);
+        }
+
+        .btn.secondary { background: #2196F3; box-shadow: 0 4px 15px rgba(33, 150, 243, 0.3); }
+        .btn.danger { background: #f44336; box-shadow: 0 4px 15px rgba(244, 67, 54, 0.3); }
+        .btn.warning { background: #ff9800; box-shadow: 0 4px 15px rgba(255, 152, 0, 0.3); }
+
+        .btn.secondary:hover { background: #1976D2; box-shadow: 0 6px 20px rgba(33, 150, 243, 0.4); }
+        .btn.danger:hover { background: #d32f2f; box-shadow: 0 6px 20px rgba(244, 67, 54, 0.4); }
+        .btn.warning:hover { background: #f57c00; box-shadow: 0 6px 20px rgba(255, 152, 0, 0.4); }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border-left: 4px solid #4CAF50;
+        }
+
+        .stat-card.warning { border-left-color: #ff9800; }
+        .stat-card.danger { border-left-color: #f44336; }
+        .stat-card.info { border-left-color: #2196F3; }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #4CAF50;
+        }
+
+        .stat-card.warning .stat-number { color: #ff9800; }
+        .stat-card.danger .stat-number { color: #f44336; }
+        .stat-card.info .stat-number { color: #2196F3; }
+
+        .stat-label {
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .currently-out-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
+            border-left: 5px solid #ff9800;
+        }
+
+        .student-card {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+
+        .student-card:hover {
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .student-card.long-time {
+            border-left: 4px solid #f44336;
+            background: #fff5f5;
+        }
+
+        .student-card.moderate-time {
+            border-left: 4px solid #ff9800;
+            background: #fff8f0;
+        }
+
+        .student-info {
+            flex: 1;
+        }
+
+        .student-name {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .student-details {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .time-badge {
+            background: #e0e0e0;
+            color: #666;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            margin-left: 10px;
+        }
+
+        .time-badge.warning { background: #fff3cd; color: #856404; }
+        .time-badge.danger { background: #f8d7da; color: #721c24; }
+
+        .location-selector {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .location-selector select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 1rem;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid;
+        }
+
+        .alert.success { background: #d4edda; border-color: #28a745; color: #155724; }
+        .alert.error { background: #f8d7da; border-color: #dc3545; color: #721c24; }
+        .alert.warning { background: #fff3cd; border-color: #ffc107; color: #856404; }
+        .alert.info { background: #d1ecf1; border-color: #17a2b8; color: #0c5460; }
+
+        .activity-feed {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+        }
+
+        .activity-item {
+            padding: 15px;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+        }
+
+        .activity-item:last-child {
+            border-bottom: none;
+        }
+
+        .activity-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            font-size: 1.2rem;
+        }
+
+        .activity-icon.out {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .activity-icon.in {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .admin-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            border-left: 5px solid #2196F3;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 1rem;
+        }
+
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: #4CAF50;
+        }
+
+        .sync-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #4CAF50;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        .sync-status.syncing {
+            background: #ff9800;
+        }
+
+        .sync-status.error {
+            background: #f44336;
+        }
+
+        .filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-chip {
+            padding: 6px 12px;
+            background: #e0e0e0;
+            border-radius: 16px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .filter-chip.active {
+            background: #4CAF50;
+            color: white;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 0;
+                border-radius: 0;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .main-content {
+                padding: 20px;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            }
+            
+            .location-badge {
+                position: relative;
+                top: auto;
+                right: auto;
+                margin-top: 10px;
+                display: inline-block;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="sync-status" id="sync-status">🟢 Online</div>
+    
+    <div class="container">
+        <div class="header">
+            <div class="location-badge" id="location-badge">Location: Main Office</div>
+            <h1>🏫 School Bathroom Pass System</h1>
+            <p>Real-time tracking across all school locations</p>
+        </div>
+        
+        <div class="main-content">
+            <div class="location-selector">
+                <label>Select Your Location:</label>
+                <select id="location-select" onchange="updateLocation()">
+                    <option value="main-office">Main Office</option>
+                    <option value="bathroom-1a">Bathroom 1A (First Floor)</option>
+                    <option value="bathroom-1b">Bathroom 1B (First Floor)</option>
+                    <option value="bathroom-2a">Bathroom 2A (Second Floor)</option>
+                    <option value="bathroom-2b">Bathroom 2B (Second Floor)</option>
+                    <option value="bathroom-gym">Gym Bathrooms</option>
+                    <option value="bathroom-cafeteria">Cafeteria Bathrooms</option>
+                    <option value="nurse-office">Nurse's Office</option>
+                    <option value="counselor-office">Counselor's Office</option>
+                    <option value="library">Library</option>
+                </select>
+            </div>
+
+            <div class="tabs">
+                <div class="tab active" onclick="switchTab('scanner')">Scanner</div>
+                <div class="tab" onclick="switchTab('overview')">School Overview</div>
+                <div class="tab" onclick="switchTab('currently-out')">Currently Out</div>
+                <div class="tab" onclick="switchTab('activity')">Live Activity</div>
+                <div class="tab" onclick="switchTab('reports')">Reports</div>
+                <div class="tab" onclick="switchTab('admin')">Admin</div>
+            </div>
+
+            <!-- Scanner Tab -->
+            <div id="scanner" class="tab-content active">
+                <div class="scanner-section">
+                    <video id="video" style="display: none;"></video>
+                    <div id="scanner-status">
+                        <p>Click "Start Scanner" to begin scanning QR codes</p>
+                    </div>
+                </div>
+                
+                <div style="text-align: center; margin-bottom: 30px;">
+                    <button class="btn" onclick="startScanner()">Start Scanner</button>
+                    <button class="btn secondary" onclick="stopScanner()">Stop Scanner</button>
+                    <button class="btn warning" onclick="emergencyReturn()">Emergency Return All</button>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number" id="location-out-count">0</div>
+                        <div class="stat-label">Out at This Location</div>
+                    </div>
+                    <div class="stat-card info">
+                        <div class="stat-number" id="total-out-school">0</div>
+                        <div class="stat-label">Total Out School-Wide</div>
+                    </div>
+                    <div class="stat-card warning">
+                        <div class="stat-number" id="long-time-count">0</div>
+                        <div class="stat-label">Out >15 Minutes</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- School Overview Tab -->
+            <div id="overview" class="tab-content">
+                <h3>School-Wide Statistics</h3>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number" id="total-students-registered">0</div>
+                        <div class="stat-label">Registered Students</div>
+                    </div>
+                    <div class="stat-card info">
+                        <div class="stat-number" id="active-locations">0</div>
+                        <div class="stat-label">Active Locations</div>
+                    </div>
+                    <div class="stat-card warning">
+                        <div class="stat-number" id="total-trips-today">0</div>
+                        <div class="stat-label">Total Trips Today</div>
+                    </div>
+                    <div class="stat-card danger">
+                        <div class="stat-number" id="alerts-count">0</div>
+                        <div class="stat-label">Active Alerts</div>
+                    </div>
+                </div>
+
+                <div class="currently-out-section">
+                    <h3>Students Out by Location</h3>
+                    <div id="location-breakdown">
+                        <p>Loading location data...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Currently Out Tab -->
+            <div id="currently-out" class="tab-content">
+                <div class="filters">
+                    <div class="filter-chip active" onclick="filterCurrentlyOut('all')">All Students</div>
+                    <div class="filter-chip" onclick="filterCurrentlyOut('warning')">Out >10 Min</div>
+                    <div class="filter-chip" onclick="filterCurrentlyOut('danger')">Out >15 Min</div>
+                    <div class="filter-chip" onclick="filterCurrentlyOut('location')">This Location</div>
+                </div>
+
+                <div id="currently-out-list">
+                    <p>Loading students currently out...</p>
+                </div>
+            </div>
+
+            <!-- Activity Tab -->
+            <div id="activity" class="tab-content">
+                <h3>Live Activity Feed</h3>
+                <div class="activity-feed" id="activity-feed">
+                    <p>Loading recent activity...</p>
+                </div>
+            </div>
+
+            <!-- Reports Tab -->
+            <div id="reports" class="tab-content">
+                <h3>Reports & Analytics</h3>
+                <div style="margin-bottom: 20px;">
+                    <button class="btn" onclick="generateDailyReport()">Daily Report</button>
+                    <button class="btn secondary" onclick="generateWeeklyReport()">Weekly Report</button>
+                    <button class="btn secondary" onclick="exportAllData()">Export All Data</button>
+                    <button class="btn warning" onclick="generateAlertReport()">Alert Report</button>
+                </div>
+
+                <div id="report-area">
+                    <p>Select a report type above to generate analytics.</p>
+                </div>
+            </div>
+
+            <!-- Admin Tab -->
+            <div id="admin" class="tab-content">
+                <div class="admin-section">
+                    <h3>👥 Student Management</h3>
+                    <div class="form-group">
+                        <label>Add New Student:</label>
+                        <input type="text" id="new-student-id" placeholder="Student ID">
+                        <input type="text" id="new-student-name" placeholder="Student Name">
+                        <input type="text" id="new-student-grade" placeholder="Grade/Class">
+                        <button class="btn" onclick="addStudent()">Add Student</button>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Bulk Import (CSV):</label>
+                        <input type="file" id="bulk-import" accept=".csv" onchange="importStudents(event)">
+                    </div>
+                </div>
+
+                <div class="admin-section">
+                    <h3>⚙️ System Settings</h3>
+                    <div class="form-group">
+                        <label>Alert Threshold (minutes):</label>
+                        <input type="number" id="alert-threshold" value="15" min="5" max="60">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Auto-sync Interval (seconds):</label>
+                        <input type="number" id="sync-interval" value="30" min="10" max="300">
+                    </div>
+                    
+                    <button class="btn secondary" onclick="updateSettings()">Update Settings</button>
+                    <button class="btn danger" onclick="resetSystem()">Reset System</button>
+                </div>
+
+                <div class="admin-section">
+                    <h3>📊 System Status</h3>
+                    <div id="system-status">
+                        <p>Last Sync: <span id="last-sync-time">Never</span></p>
+                        <p>Total Records: <span id="total-records">0</span></p>
+                        <p>System Uptime: <span id="system-uptime">0 minutes</span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global application state
+        let currentLocation = 'main-office';
+        let scanner = null;
+        let isScanning = false;
+        let syncInterval = null;
+        let startTime = new Date();
+        
+        // Simulated cloud database (in production, this would be a real database)
+        let cloudData = {
+            students: {},
+            currentlyOut: {},
+            logs: [],
+            settings: {
+                alertThreshold: 15,
+                syncInterval: 30
+            },
+            locations: {
+                'main-office': 'Main Office',
+                'bathroom-1a': 'Bathroom 1A (First Floor)',
+                'bathroom-1b': 'Bathroom 1B (First Floor)', 
+                'bathroom-2a': 'Bathroom 2A (Second Floor)',
+                'bathroom-2b': 'Bathroom 2B (Second Floor)',
+                'bathroom-gym': 'Gym Bathrooms',
+                'bathroom-cafeteria': 'Cafeteria Bathrooms',
+                'nurse-office': "Nurse's Office",
+                'counselor-office': "Counselor's Office",
+                'library': 'Library'
+            }
+        };
+
+        // Initialize application
+        document.addEventListener('DOMContentLoaded', function() {
+            loadCloudData();
+            updateAllDisplays();
+            startAutoSync();
+            updateSystemUptime();
+            
+            // Load sample data for demonstration
+            loadSampleData();
+        });
+
+        // Tab switching
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+            
+            // Refresh data when switching to certain tabs
+            if (tabName === 'overview' || tabName === 'currently-out' || tabName === 'activity') {
+                updateAllDisplays();
+            }
+        }
+
+        // Location management
+        function updateLocation() {
+            const select = document.getElementById('location-select');
+            currentLocation = select.value;
+            
+            document.getElementById('location-badge').textContent = 
+                `Location: ${cloudData.locations[currentLocation]}`;
+            
+            updateAllDisplays();
+            showAlert('info', `Location changed to: ${cloudData.locations[currentLocation]}`);
+        }
+
+        // QR Scanner functions
+        async function startScanner() {
+            if (isScanning) return;
+            
+            try {
+                const video = document.getElementById('video');
+                const statusDiv = document.getElementById('scanner-status');
+                
+                video.style.display = 'block';
+                statusDiv.innerHTML = '<p>Starting camera...</p>';
+                
+                scanner = new QrScanner(video, result => {
+                    handleScan(result.data);
+                }, {
+                    preferredCamera: 'environment',
+                    highlightScanRegion: true,
+                    highlightCodeOutline: true,
+                });
+                
+                await scanner.start();
+                isScanning = true;
+                statusDiv.innerHTML = '<p style="color: #4CAF50;">✅ Scanner active - Point camera at QR code</p>';
+                
+            } catch (error) {
+                console.error('Scanner error:', error);
+                document.getElementById('scanner-status').innerHTML = 
+                    '<p style="color: #f44336;">❌ Camera access denied or not available</p>';
+            }
+        }
+
+        function stopScanner() {
+            if (scanner) {
+                scanner.stop();
+                scanner.destroy();
+                scanner = null;
+                isScanning = false;
+                
+                const video = document.getElementById('video');
+                video.style.display = 'none';
+                document.getElementById('scanner-status').innerHTML = 
+                    '<p>Scanner stopped. Click "Start Scanner" to begin.</p>';
+            }
+        }
+
+        // Handle QR code scan
+        function handleScan(qrData) {
+            const studentId = qrData.trim();
+            
+            if (!cloudData.students[studentId]) {
+                showAlert('error', `Student ID "${studentId}" not found. Please register this student first.`);
+                return;
+            }
+            
+            const student = cloudData.students[studentId];
+            const timestamp = new Date().toISOString();
+            const isCurrentlyOut = cloudData.currentlyOut[studentId];
+            
+            if (isCurrentlyOut) {
+                // Student returning
+                const outTime = new Date(isCurrentlyOut.timestamp);
+                const returnTime = new Date(timestamp);
+                const duration = Math.round((returnTime - outTime) / 1000 / 60);
+                
+                delete cloudData.currentlyOut[studentId];
+                
+                cloudData.logs.push({
+                    studentId,
+                    studentName: student.name,
+                    action: 'return',
+                    timestamp,
+                    location: currentLocation,
+                    duration: `${duration} min`,
+                    fromLocation: isCurrentlyOut.location
+                });
+                
+                showAlert('success', `✅ ${student.name} returned (${duration} min trip)`);
+            } else {
+                // Student leaving
+                cloudData.currentlyOut[studentId] = {
+                    name: student.name,
+                    grade: student.grade,
+                    timestamp,
+                    location: currentLocation
+                };
+                
+                cloudData.logs.push({
+                    studentId,
+                    studentName: student.name,
+                    action: 'leave',
+                    timestamp,
+                    location: currentLocation,
+                    duration: null
+                });
+                
+                showAlert('warning', `🚶 ${student.name} left for ${cloudData.locations[currentLocation]}`);
+            }
+            
+            syncToCloud();
+            updateAllDisplays();
+        }
+
+        // Student management
+        function addStudent() {
+            const studentId = document.getElementById('new-student-id').value.trim();
+            const studentName = document.getElementById('new-student-name').value.trim();
+            const studentGrade = document.getElementById('new-student-grade').value.trim();
+            
+            if (!studentId || !studentName) {
+                showAlert('error', 'Please enter both student ID and name');
+                return;
+            }
+            
+            if (cloudData.students[studentId]) {
+                showAlert('error', 'Student ID already exists');
+                return;
+            }
+            
+            cloudData.students[studentId] = { 
+                name: studentName, 
+                grade: studentGrade || 'Unknown' 
+            };
+            
+            // Clear inputs
+            document.getElementById('new-student-id').value = '';
+            document.getElementById('new-student-name').value = '';
+            document.getElementById('new-student-grade').value = '';
+            
+            syncToCloud();
+            updateAllDisplays();
+            showAlert('success', `Student "${studentName}" added successfully`);
+        }
+
+        function importStudents(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const csv = e.target.result;
+                const lines = csv.split('\n').filter(line => line.trim());
+                let imported = 0;
+                
+                lines.slice(1).forEach(line => { // Skip header row
+                    const parts = line.split(',').map(part => part.trim());
+                    if (parts.length >= 2) {
+                        const [studentId, studentName, grade] = parts;
+                        if (studentId && studentName) {
+                            cloudData.students[studentId] = { 
+                                name: studentName, 
+                                grade: grade || 'Unknown' 
+                            };
+                            imported++;
+                        }
+                    }
+                });
+                
+                syncToCloud();
+                updateAllDisplays();
+                showAlert('success', `Imported ${imported} students successfully!`);
+            };
+            reader.readAsText(file);
+        }
+
+        // Display updates
+        function updateAllDisplays() {
+            updateStats();
+            updateCurrentlyOutDisplay();
+            updateActivityFeed();
+            updateLocationBreakdown();
+            updateSystemStatus();
+        }
+
+        function updateStats() {
+            const currentlyOut = Object.keys(cloudData.currentlyOut);
+            const locationOut = currentlyOut.filter(id => 
+                cloudData.currentlyOut[id].location === currentLocation
+            );
+            const longTimeOut = currentlyOut.filter(id => {
+                const outTime = new Date(cloudData.currentlyOut[id].timestamp);
+                const minutes = (new Date() - outTime) / 1000 / 60;
+                return minutes > cloudData.settings.alertThreshold;
+            });
+            
+            const today = new Date().toDateString();
+            const todayTrips = cloudData.logs.filter(log => 
+                new Date(log.timestamp).toDateString() === today
+            );
+            
+            document.getElementById('location-out-count').textContent = locationOut.length;
+            document.getElementById('total-out-school').textContent = currentlyOut.length;
+            document.getElementById('long-time-count').textContent = longTimeOut.length;
+            document.getElementById('total-students-registered').textContent = Object.keys(cloudData.students).length;
+            document.getElementById('active-locations').textContent = new Set(
+                Object.values(cloudData.currentlyOut).map(s => s.location)
+            ).size;
+            document.getElementById('total-trips-today').textContent = todayTrips.length;
+            document.getElementById('alerts-count').textContent = longTimeOut.length;
+        }
+
+        function updateCurrentlyOutDisplay() {
+            const container = document.getElementById('currently-out-
